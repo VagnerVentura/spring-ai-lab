@@ -100,3 +100,67 @@ button[type="submit"] svg { width: 20px; height: 20px; }
 .upload-status.success { color: #238636; }
 .upload-status.error   { color: #f85149; }
 .upload-status.loading { color: #e3b341; }
+
+/* ── feat/05: Tools bar ─────────────────────────────────── */
+.tools-bar {
+    padding: 0.5rem 1.5rem;
+    background: #0d1117;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+}
+.tools-label { color: var(--text-secondary); margin-right: 0.25rem; }
+.tool-chip {
+    background: var(--ai-bubble);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    padding: 0.2rem 0.6rem;
+    border-radius: 20px;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    transition: all 0.15s;
+    line-height: 1.6;
+}
+.tool-chip:hover { border-color: var(--accent-color); color: var(--text-primary); }
+.tool-chip.multi { border-color: #58a6ff; color: #58a6ff; }
+.tool-chip.multi:hover { background: rgba(88,166,255,0.1); }
+
+/* Session bar */
+.session-bar {
+    padding: 0.35rem 1.5rem;
+    background: #0d1117;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+}
+.session-id { color: var(--accent-color); }
+
+/* Clear button */
+.clear-btn {
+    background: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    padding: 0.3rem 0.75rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-family: var(--font-mono);
+    transition: all 0.2s;
+    width: auto; height: auto;
+}
+.clear-btn:hover { border-color: var(--accent-color); color: var(--text-primary); }
+
+/* Streaming cursor piscante */
+.streaming-cursor::after {
+    content: '▋';
+    animation: blink 0.7s infinite;
+}
+@keyframes blink { 0%,100% { opacity:1; } 50% { opacity:0; } }

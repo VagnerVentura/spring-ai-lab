@@ -3,8 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI HomeLab | Vagner — RAG</title>
+    <title>AI HomeLab | Vagner — feat/05 Tool Calling</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -12,7 +14,7 @@
     <header>
         <div class="logo-container">
             <div class="status-indicator"></div>
-            <h1>HomeLab de IA <span class="vagner-tag">feat/04 · rag</span></h1>
+            <h1>HomeLab de IA <span class="vagner-tag">feat/05 · tool calling</span></h1>
         </div>
         <div class="header-actions">
             <button id="clear-btn" class="clear-btn">↺ Nova conversa</button>
@@ -20,43 +22,53 @@
         </div>
     </header>
 
-    <!-- Painel de Upload de Documentos -->
-    <div class="upload-panel" id="upload-panel">
-        <div class="upload-area" id="upload-area">
-            <span class="upload-icon">📄</span>
-            <span class="upload-label">Arraste um arquivo ou <label for="file-input" class="file-link">clique aqui</label></span>
-            <span class="upload-sub">PDF, TXT, DOCX, HTML — max 10MB</span>
-            <input type="file" id="file-input" accept=".pdf,.txt,.docx,.html,.md" hidden>
-        </div>
-        <div class="upload-status" id="upload-status"></div>
+    <!-- Painel de tools clicáveis -->
+    <div class="tools-bar">
+        <span class="tools-label">TOOLS:</span>
+        <button class="tool-chip" onclick="suggest('Qual o clima em São Paulo agora?')">🌤 clima</button>
+        <button class="tool-chip" onclick="suggest('Quanto é 15% de 3.500?')">🧮 calculadora</button>
+        <button class="tool-chip" onclick="suggest('Quantos dias faltam para o Natal?')">📅 data/hora</button>
+        <button class="tool-chip" onclick="suggest('Converta 500 dólares para reais')">💱 câmbio</button>
+        <button class="tool-chip multi" onclick="suggest('Qual o clima em Londres e converta 100 GBP para reais?')">⚡ multi-tool</button>
     </div>
 
     <div class="session-bar">
         <span class="label">SESSION ID:</span>
         <span id="session-id-display" class="session-id">—</span>
-        <span class="label" style="margin-left:1.5rem">DOCS INDEXADOS:</span>
-        <span id="docs-indexed" class="session-id">0</span>
     </div>
 
     <main id="chat-container">
         <div class="message ai-message">
-            <div class="bubble">Olá! Sou o assistente RAG. Faça upload de um documento acima e depois me faça perguntas sobre ele. O documento de exemplo (Spring AI Overview) já foi carregado automaticamente!</div>
+            <div class="bubble">
+                <p>Olá! Sou um agente com acesso a ferramentas externas em tempo real. Posso verificar o clima, fazer cálculos precisos, informar datas e converter moedas. Clique nos chips acima ou faça sua pergunta!</p>
+            </div>
         </div>
     </main>
 
-    <div class="loading-indicator" id="loading-indicator"><div class="dot-typing"></div></div>
+    <div class="loading-indicator" id="loading-indicator">
+        <div class="dot-typing"></div>
+    </div>
 
     <footer>
         <form id="chat-form">
-            <input type="text" id="user-input" placeholder="Pergunte sobre os documentos indexados..." autocomplete="off">
+            <input type="text" id="user-input" placeholder="Ex: Qual o clima em Tokyo e converta 1000 JPY para BRL?" autocomplete="off">
             <button type="submit" id="send-btn">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
             </button>
         </form>
         <div class="meta-bar">
-            <div class="meta-item"><span class="label">MODELO:</span><span id="model-name">--</span></div>
-            <div class="meta-item"><span class="label">TOKENS:</span><span id="token-usage">0</span></div>
-            <div class="meta-item"><span class="label">STATUS:</span><span id="system-status">READY</span></div>
+            <div class="meta-item">
+                <span class="label">MODELO:</span>
+                <span id="model-name">--</span>
+            </div>
+            <div class="meta-item">
+                <span class="label">TOKENS:</span>
+                <span id="token-usage">0</span>
+            </div>
+            <div class="meta-item">
+                <span class="label">STATUS:</span>
+                <span id="system-status">READY</span>
+            </div>
         </div>
     </footer>
 </div>
