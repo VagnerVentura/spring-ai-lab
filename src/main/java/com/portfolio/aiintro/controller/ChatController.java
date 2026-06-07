@@ -1,5 +1,7 @@
 package com.portfolio.aiintro.controller;
 
+import com.portfolio.aiintro.dto.ChatRequest;
+import com.portfolio.aiintro.dto.ChatResponse;
 import com.portfolio.aiintro.service.ChatService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;

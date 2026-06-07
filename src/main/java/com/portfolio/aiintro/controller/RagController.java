@@ -1,5 +1,7 @@
 package com.portfolio.aiintro.controller;
 
+import com.portfolio.aiintro.dto.ChatRequest;
+import com.portfolio.aiintro.dto.ChatResponse;
 import com.portfolio.aiintro.rag.DocumentIngestionService;
 import com.portfolio.aiintro.rag.RagChatService;
 import org.springframework.ai.document.Document;
