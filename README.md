@@ -1,111 +1,39 @@
-# feat/04 — RAG com Documentos (pgvector + Ollama Embeddings)
+# feat/05 — Tool Calling (Function Calling)
 
-> Branch anterior: `feat/03-streaming` → **este branch**: `feat/04-rag-documentos`
-
----
-
-## 🧠 O que é RAG?
-
-**RAG (Retrieval-Augmented Generation)** conecta um LLM a uma base de documentos externa.
-Em vez de depender apenas do treinamento do modelo, o RAG:
-
-1. Indexa seus documentos como vetores num banco vetorial (pgvector)
-2. Na consulta, busca os trechos mais relevantes para a pergunta
-3. Injeta esses trechos no prompt como contexto
-4. O modelo responde baseado *apenas* nesse contexto → sem alucinações
-
-```
-Pergunta → [Embedding] → vetor → [pgvector busca] → chunks relevantes
-        → [Prompt com contexto] → [LLM] → Resposta fundamentada
-```
+> Branch anterior: `feat/04-rag-documentos` → **este branch**: `feat/05-tool-calling`
 
 ---
 
-## 🏗️ Arquitetura
+## 🔧 O que é Tool Calling?
+
+Tool Calling permite que o LLM **decida autonomamente** quais funções Java chamar,
+com quais argumentos — para responder com dados reais e precisos.
+
+O modelo não executa código. Ele **raciocina** sobre quais tools usar
+e o Spring AI cuida da execução.
 
 ```
-┌──────────────┐     upload      ┌──────────────────────┐
-│   Frontend   │ ─────────────▶  │ DocumentIngestionSvc  │
-│  (browser)   │                 │  Tika → Split → Embed │
-└──────┬───────┘                 └──────────┬────────────┘
-       │ pergunta SSE                        │ vetores
-       ▼                                     ▼
-┌──────────────┐   busca vetorial  ┌────────────────────┐
-│ RagChatSvc   │ ◀──────────────── │   pgvector         │
-│ QA Advisor   │                   │   (PostgreSQL)     │
-│ Memory Adv.  │                   └────────────────────┘
-└──────┬───────┘
-       │ prompt enriquecido
-       ▼
-┌──────────────┐
-│    Ollama    │  ←  qwen2.5:1.5b (chat)
-│              │  ←  nomic-embed-text (embeddings)
-└──────────────┘
+Usuário: "Clima em SP e converta 100 USD para BRL?"
+   ↓
+LLM analisa as tools e decide:
+   ├─ getWeather("São Paulo")         → 28°C, nublado
+   └─ convertCurrency(USD,BRL,100)   → R$ 497,32
+   ↓
+LLM combina e responde em linguagem natural
 ```
 
 ---
 
-## 🚀 Como rodar
+## 🛠️ Tools implementadas
 
-### 1. Subir a infraestrutura
+| Tool             | Classe              | API externa              |
+|-----------------|---------------------|--------------------------|
+| `getWeather`    | `WeatherTool.java`  | wttr.in (gratuita)       |
+| `calculate`     | `CalculatorTool.java` | Lógica local Java      |
+| `getDateTime`   | `DateTimeTool.java` | Relógio do servidor      |
+| `convertCurrency` | `CurrencyTool.java` | open.er-api.com (gratuita) |
 
-```bash
-# Na pasta src/main/resources/
-docker compose up -d
-
-# Verifique os containers
-docker ps
-```
-
-### 2. Baixar os modelos no Ollama
-
-```bash
-# Modelo de chat
-docker exec -it rag-ollama ollama pull qwen2.5:1.5b
-
-# Modelo de embeddings (OBRIGATÓRIO — diferente do chat!)
-docker exec -it rag-ollama ollama pull nomic-embed-text
-```
-
-### 3. Rodar a aplicação
-
-```bash
-mvn spring-boot:run
-```
-
-O `StartupDocumentLoader` indexará automaticamente o arquivo
-`documents/spring-ai-overview.txt` ao iniciar.
-
----
-
-## 🧪 Testando o RAG
-
-### Ingestão de documento
-```bash
-curl -X POST http://localhost:8080/api/rag/ingest \
-  -F "file=@meu-documento.pdf" \
-  -F "source=meu-documento"
-```
-
-### Pergunta com RAG
-```bash
-curl -X POST http://localhost:8080/api/rag/ask \
-  -H "Content-Type: application/json" \
-  -d '{"message": "O que é o QuestionAnswerAdvisor?", "conversationId": "s1"}'
-```
-
-### Pergunta com RAG + streaming
-```bash
-curl -N -X POST http://localhost:8080/api/rag/ask/stream \
-  -H "Content-Type: application/json" \
-  -d '{"message": "explique o pipeline de ingestão RAG", "conversationId": "s1"}'
-```
-
-### Busca vetorial pura (debug)
-```bash
-# Veja exatamente quais chunks o RAG está encontrando
-curl "http://localhost:8080/api/rag/search?q=embeddings+e+vetores"
-```
+> Todas as APIs externas são **gratuitas e sem API key**.
 
 ---
 
@@ -113,30 +41,89 @@ curl "http://localhost:8080/api/rag/search?q=embeddings+e+vetores"
 
 | Arquivo | Função |
 |---|---|
-| `rag/DocumentIngestionService.java` | Pipeline Load → Split → Embed → Store |
-| `rag/RagChatService.java` | Consulta RAG com QuestionAnswerAdvisor |
-| `rag/StartupDocumentLoader.java` | Carrega documento de exemplo ao iniciar |
-| `controller/RagController.java` | Endpoints /ingest, /ask, /ask/stream, /search |
-| `resources/docker-compose.yml` | pgvector + Ollama via Docker |
-| `resources/init.sql` | Habilita extensão vector no PostgreSQL |
-| `resources/documents/spring-ai-overview.txt` | Documento de exemplo pré-indexado |
+| `tools/WeatherTool.java` | Tool de clima (wttr.in) |
+| `tools/CalculatorTool.java` | Cálculos matemáticos precisos |
+| `tools/DateTimeTool.java` | Data/hora em tempo real |
+| `tools/CurrencyTool.java` | Conversão de moedas (open.er-api.com) |
+| `config/ToolConfig.java` | Registra as tools com descrições para o LLM |
+| `agent/AgentService.java` | Orquestra o loop de tool calling |
+| `controller/AgentController.java` | Endpoints /agent/chat, /tools, /examples |
 
 ---
 
-## 💡 Conceitos deste branch
+## ⚠️ Modelo recomendado
 
-| Conceito | Onde ver |
-|---|---|
-| **Embeddings** | `DocumentIngestionService` — `vectorStore.add()` |
-| **Chunking** | `DocumentIngestionService` — `TokenTextSplitter` |
-| **VectorStore** | `application.properties` — pgvector config |
-| **Similaridade cosseno** | `RagChatService` — `SearchRequest` |
-| **QuestionAnswerAdvisor** | `RagChatService.ask()` |
-| **Threshold de similaridade** | `RagChatService` — `similarityThreshold(0.5)` |
-| **Metadados de chunks** | `DocumentIngestionService` — `doc.getMetadata()` |
+Tool calling exige modelo com suporte a function calling:
+
+```bash
+# Recomendado — melhor suporte a tools
+docker exec -it ollama ollama pull qwen2.5:7b
+
+# Alternativas
+docker exec -it ollama ollama pull llama3.1:8b
+```
+
+> `qwen2.5:1.5b` tem suporte limitado — pode ignorar as tools.
+> Ajuste `spring.ai.ollama.chat.model` no `application.properties`.
+
+---
+
+## 🚀 Como rodar
+
+```bash
+# Infraestrutura (mesma do feat/04)
+docker compose up -d
+
+# Baixa os modelos
+docker exec -it ollama ollama pull qwen2.5:7b
+docker exec -it ollama ollama pull nomic-embed-text
+
+# Roda
+mvn spring-boot:run
+```
+
+---
+
+## 🧪 Testando
+
+```bash
+# Single tool - clima
+curl -X POST http://localhost:8080/api/agent/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message":"Qual o clima em São Paulo?","conversationId":"s1"}'
+
+# Single tool - calculadora
+curl -X POST http://localhost:8080/api/agent/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message":"Quanto é raiz quadrada de 225?","conversationId":"s1"}'
+
+# Multi-tool (chama 2 tools numa resposta só!)
+curl -X POST http://localhost:8080/api/agent/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message":"Clima em Londres e converta 100 GBP para BRL","conversationId":"s1"}'
+
+# Catálogo de tools
+curl http://localhost:8080/api/agent/tools
+
+# Streaming
+curl -N -X POST http://localhost:8080/api/agent/chat/stream \
+  -H "Content-Type: application/json" \
+  -d '{"message":"Que dia da semana é hoje e quanto é 20% de 850?","conversationId":"s1"}'
+```
+
+---
+
+## 💡 Dica de debug
+
+Ative este log no `application.properties` para ver exatamente
+qual tool foi chamada, com quais argumentos e qual foi o resultado:
+
+```properties
+logging.level.org.springframework.ai.model.function=DEBUG
+```
 
 ---
 
 ## ➡️ Próximo passo
 
-`feat/05-tool-calling` — o modelo decide autonomamente quais funções Java chamar
+`feat/06-agente-web` — agente que pesquisa na web, lê URLs e gera relatórios Markdown
