@@ -31,6 +31,7 @@ public class AgentController {
 
     private final AgentService agentService;
 
+    @PostMapping("/chat")
     public ResponseEntity<ChatResponse> chat(@RequestBody ChatRequest request) {
 
         String convId = resolveId(request.conversationId());

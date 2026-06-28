@@ -1,11 +1,13 @@
 package com.portfolio.aiintro.agent;
 
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.tool.function.FunctionToolCallback;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
@@ -16,6 +18,11 @@ public class AgentService {
 
     private final ChatClient chatClient;
     private final ChatMemory chatMemory;
+
+    private  FunctionToolCallback weatherToolCallback;
+    private  FunctionToolCallback calculatorToolCallback;
+    private  FunctionToolCallback dateTimeToolCallback;
+    private  FunctionToolCallback currencyToolCallback;
 
     public AgentService(ChatClient.Builder builder, ChatMemory chatMemory) {
         this.chatMemory = chatMemory;
@@ -52,7 +59,11 @@ public class AgentService {
                 .user(message)
                 // Registra as tools disponíveis para esta chamada
                 // Nomes devem bater com FunctionCallback.builder().function("nome", ...) no ToolConfig
-                .tools("getWeather", "calculate", "getDateTime", "convertCurrency")
+//                .tools("getWeather", "calculate", "getDateTime", "convertCurrency")
+                .toolCallbacks(weatherToolCallback,
+                        calculatorToolCallback,
+                        dateTimeToolCallback,
+                        currencyToolCallback)
                 .advisors(
                         MessageChatMemoryAdvisor.builder(chatMemory)
                                 .conversationId(conversationId)
@@ -61,6 +72,19 @@ public class AgentService {
                 .call()
                 .chatResponse();
     }
+
+    public String chat(String userMessage) {
+        return chatClient.prompt()
+                .user(userMessage)
+                // aqui está a diferença: use toolCallbacks em vez de tools
+                .toolCallbacks(weatherToolCallback,
+                        calculatorToolCallback,
+                        dateTimeToolCallback,
+                        currencyToolCallback)
+                .call()
+                .content();
+    }
+
 
     /**
      * Streaming com tool calling.
